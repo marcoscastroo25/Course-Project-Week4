@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>El Gusanito</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #0f172a;
+    --board-bg: #1e293b;
+    --grid-line: #263349;
+    --snake-head: #22c55e;
+    --snake-body: #16a34a;
+    --food: #f59e0b;
+    --text: #e2e8f0;
+    --accent: #38bdf8;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overscroll-behavior: none;
+    touch-action: none;
+    user-select: none;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom) 12px;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  header {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 4px 0;
+  }
+  header h1 {
+    font-size: 1.3rem;
+    margin: 0;
+    letter-spacing: 0.5px;
+  }
+  header h1 span { color: var(--snake-head); }
+  .scores {
+    display: flex;
+    gap: 14px;
+    font-size: 0.85rem;
+    text-align: right;
+  }
+  .scores div b {
+    display: block;
+    font-size: 1.15rem;
+    color: var(--accent);
+  }
+  #board-wrap {
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 1 / 1;
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px var(--grid-line), 0 10px 30px rgba(0,0,0,0.5);
+    background: var(--board-bg);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(15, 23, 42, 0.88);
+    text-align: center;
+    padding: 20px;
+  }
+  #overlay.hidden { display: none; }
+  #overlay h2 { margin: 0; font-size: 1.5rem; }
+  #overlay p { margin: 0; opacity: 0.8; font-size: 0.95rem; max-width: 320px; }
+  button {
+    font: inherit;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-primary {
+    background: var(--snake-head);
+    color: #06210f;
+    font-weight: 700;
+    padding: 12px 28px;
+    border-radius: 999px;
+    font-size: 1rem;
+    box-shadow: 0 4px 14px rgba(34, 197, 94, 0.4);
+  }
+  .btn-primary:active { transform: scale(0.96); }
+  #controls {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 6px;
+  }
+  #dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    gap: 4px;
+    margin: 0 auto;
+  }
+  #dpad button {
+    background: var(--board-bg);
+    color: var(--text);
+    border: 1px solid var(--grid-line);
+    border-radius: 12px;
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #dpad button:active { background: var(--grid-line); transform: scale(0.94); }
+  #dpad .up { grid-column: 2; grid-row: 1; }
+  #dpad .left { grid-column: 1; grid-row: 2; }
+  #dpad .center { grid-column: 2; grid-row: 2; visibility: hidden; }
+  #dpad .right { grid-column: 3; grid-row: 2; }
+  #dpad .down { grid-column: 2; grid-row: 3; }
+  #hint {
+    font-size: 0.75rem;
+    opacity: 0.55;
+    text-align: center;
+    max-width: 480px;
+  }
+  .pause-btn {
+    background: var(--board-bg);
+    border: 1px solid var(--grid-line);
+    color: var(--text);
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 1.1rem;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🐍 El <span>Gusanito</span></h1>
+    <div class="scores">
+      <div>Puntos<b id="score">0</b></div>
+      <div>Récord<b id="best">0</b></div>
+    </div>
+  </header>
+
+  <div id="board-wrap">
+    <canvas id="board"></canvas>
+    <div id="overlay">
+      <h2 id="overlay-title">El Gusanito 🐍</h2>
+      <p id="overlay-text">Desliza el dedo o usa las flechas para mover al gusanito. ¡Come las manzanas y no choques!</p>
+      <button class="btn-primary" id="start-btn">Jugar</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button class="pause-btn" id="pause-btn" aria-label="Pausa">⏸</button>
+    <div id="dpad">
+      <button class="up" data-dir="up" aria-label="Arriba">▲</button>
+      <button class="left" data-dir="left" aria-label="Izquierda">◀</button>
+      <div class="center"></div>
+      <button class="right" data-dir="right" aria-label="Derecha">▶</button>
+      <button class="down" data-dir="down" aria-label="Abajo">▼</button>
+    </div>
+    <button class="pause-btn" id="restart-btn" aria-label="Reiniciar">⟲</button>
+  </div>
+
+  <p id="hint">Desliza sobre el tablero o usa los botones. Toca "Jugar" para empezar.</p>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
